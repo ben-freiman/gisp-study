@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GISP Term Drill</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Arial, sans-serif;
+    padding: 20px;
+    line-height: 1.5;
+  }
+
+  .container {
+    max-width: 850px;
+    margin: auto;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    margin: 0 0 6px 0;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    margin-top: 0;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  select {
+    flex: 1;
+    min-width: 180px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+  }
+
+  button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .answer {
+    background: #334155;
+    color: white;
+    text-align: left;
+  }
+
+  .answer:hover {
+    background: #475569;
+  }
+
+  .primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .correct {
+    color: var(--green);
+    font-weight: bold;
+  }
+
+  .incorrect {
+    color: var(--red);
+    font-weight: bold;
+  }
+
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .progress {
+    width: 100%;
+    height: 14px;
+    background: #334155;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.25s ease;
+  }
+
+  .topic-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    background: #2563eb;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .definition-text {
+    font-size: 18px;
+    margin: 16px 0 20px 0;
+  }
+
+  .error-box {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid var(--red);
+    color: #fca5a5;
+    padding: 14px;
+    border-radius: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="card">
+    <h1>GISP Term Drill</h1>
+    <p class="subtitle"><a href="./" style="color:#93c5fd">← Back to exam practice</a></p>
+    <p class="subtitle" id="termCountLabel">Loading terms...</p>
+
+    <div class="controls">
+      <select id="topicFilter">
+        <option value="ALL">All Topics</option>
+      </select>
+
+      <select id="quizSize">
+        <option value="25">25 Questions</option>
+        <option value="50">50 Questions</option>
+        <option value="100">100 Questions</option>
+      </select>
+    </div>
+
+    <button class="primary" id="startQuiz" disabled>Start Quiz</button>
+  </div>
+
+  <div class="card">
+    <div class="score-row">
+      <span id="score">Score: 0%</span>
+      <span id="progressText">0 / 0</span>
+    </div>
+    <div class="progress">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="questionArea">
+      Select a topic and click <strong>Start Quiz</strong> to begin.
+    </div>
+  </div>
+
+</div>
+
+<script>
+let terms = [];
+let quiz = [];
+let current = 0;
+let correctCount = 0;
+
+const topicFilter = document.getElementById("topicFilter");
+const quizSize = document.getElementById("quizSize");
+const startBtn = document.getElementById("startQuiz");
+const scoreEl = document.getElementById("score");
+const progressTextEl = document.getElementById("progressText");
+const progressBar = document.getElementById("progressBar");
+const questionArea = document.getElementById("questionArea");
+const termCountLabel = document.getElementById("termCountLabel");
+
+// Load terms.json
+fetch("terms.json")
+  .then(response => {
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: Could not load terms.json`);
+    }
+    return response.json();
+  })
+  .then(data => {
+    if (!Array.isArray(data) || data.length === 0) {
+      throw new Error("terms.json is empty or not a valid JSON array.");
+    }
+
+    terms = data;
+    termCountLabel.textContent = `${terms.length}-Term Study System`;
+
+    // Populate unique sorted topics
+    const topics = [...new Set(terms.map(t => t.blueprintTopicArea).filter(Boolean))].sort();
+    topics.forEach(t => {
+      const option = document.createElement("option");
+      option.value = t;
+      option.textContent = t;
+      topicFilter.appendChild(option);
+    });
+
+    startBtn.disabled = false;
+  })
+  .catch(err => {
+    termCountLabel.textContent = "Failed to load study deck";
+    questionArea.innerHTML = `
+      <div class="error-box">
+        <strong>Error loading terms.json:</strong> ${err.message}<br><br>
+        Make sure <code>terms.json</code> is in the same folder and you are running this via a local server (e.g., VS Code Live Server or Python <code>http.server</code>) rather than opening the file directly via <code>file://</code>.
+      </div>
+    `;
+  });
+
+// True Fisher-Yates shuffle
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+startBtn.addEventListener("click", () => {
+  const topic = topicFilter.value;
+  const size = parseInt(quizSize.value, 10);
+
+  const source = topic === "ALL"
+    ? terms
+    : terms.filter(t => t.blueprintTopicArea === topic);
+
+  quiz = shuffle(source).slice(0, Math.min(size, source.length));
+  current = 0;
+  correctCount = 0;
+
+  // Reset scoreboard & progress bar
+  scoreEl.textContent = "Score: 0%";
+  progressTextEl.textContent = `0 / ${quiz.length}`;
+  progressBar.style.width = "0%";
+
+  renderQuestion();
+});
+
+function renderQuestion() {
+  if (current >= quiz.length) {
+    return showResults();
+  }
+
+  const q = quiz[current];
+
+  // Prefer distractors from the same topic, fall back to any term if needed
+  const sameTopicPool = terms.filter(t => t.blueprintTopicArea === q.blueprintTopicArea && t.term !== q.term);
+  const otherPool = terms.filter(t => t.blueprintTopicArea !== q.blueprintTopicArea && t.term !== q.term);
+
+  const distractorPool = sameTopicPool.length >= 3
+    ? sameTopicPool
+    : [...sameTopicPool, ...shuffle(otherPool)];
+
+  const distractors = shuffle(distractorPool)
+    .slice(0, 3)
+    .map(t => t.term);
+
+  const answers = shuffle([q.term, ...distractors]);
+
+  // Build question UI safely without inline onclick string issues
+  questionArea.innerHTML = "";
+
+  if (q.blueprintTopicArea) {
+    const badge = document.createElement("div");
+    badge.className = "topic-badge";
+    badge.textContent = q.blueprintTopicArea;
+    questionArea.appendChild(badge);
+  }
+
+  const header = document.createElement("h2");
+  header.textContent = `Question ${current + 1} of ${quiz.length}`;
+  questionArea.appendChild(header);
+
+  const def = document.createElement("p");
+  def.className = "definition-text";
+  def.textContent = q.definition;
+  questionArea.appendChild(def);
+
+  answers.forEach(answerText => {
+    const btn = document.createElement("button");
+    btn.className = "answer";
+    btn.textContent = answerText;
+    btn.addEventListener("click", () => selectAnswer(answerText));
+    questionArea.appendChild(btn);
+  });
+}
+
+function selectAnswer(selected) {
+  const q = quiz[current];
+  const isCorrect = selected === q.term;
+
+  if (isCorrect) {
+    correctCount++;
+  }
+
+  const answeredCount = current + 1;
+  const percent = Math.round((correctCount / answeredCount) * 100);
+
+  scoreEl.textContent = `Score: ${percent}%`;
+  progressTextEl.textContent = `${answeredCount} / ${quiz.length}`;
+  progressBar.style.width = `${(answeredCount / quiz.length) * 100}%`;
+
+  questionArea.innerHTML = "";
+
+  const status = document.createElement("h2");
+  status.className = isCorrect ? "correct" : "incorrect";
+  status.textContent = isCorrect ? "✅ Correct" : "❌ Incorrect";
+  questionArea.appendChild(status);
+
+  if (!isCorrect) {
+    const yourPick = document.createElement("p");
+    yourPick.innerHTML = `<strong>Your Answer:</strong> `;
+    yourPick.appendChild(document.createTextNode(selected));
+    questionArea.appendChild(yourPick);
+  }
+
+  const correctTermP = document.createElement("p");
+  correctTermP.innerHTML = `<strong>Correct Term:</strong> `;
+  correctTermP.appendChild(document.createTextNode(q.term));
+  questionArea.appendChild(correctTermP);
+
+  const defP = document.createElement("p");
+  defP.innerHTML = `<strong>Definition:</strong><br>`;
+  defP.appendChild(document.createTextNode(q.definition));
+  questionArea.appendChild(defP);
+
+  const nextBtn = document.createElement("button");
+  nextBtn.className = "primary";
+  nextBtn.textContent = current + 1 < quiz.length ? "Next Question" : "See Results";
+  nextBtn.addEventListener("click", () => {
+    current++;
+    renderQuestion();
+  });
+  questionArea.appendChild(nextBtn);
+}
+
+function showResults() {
+  const finalPercent = Math.round((correctCount / quiz.length) * 100);
+
+  questionArea.innerHTML = `
+    <h2>Quiz Complete</h2>
+    <h1>${finalPercent}%</h1>
+    <p>${correctCount} / ${quiz.length} correct</p>
+  `;
+
+  const restartBtn = document.createElement("button");
+  restartBtn.className = "primary";
+  restartBtn.textContent = "Practice Again";
+  restartBtn.addEventListener("click", () => startBtn.click());
+  questionArea.appendChild(restartBtn);
+}
+</script>
+
+</body>
+</html>

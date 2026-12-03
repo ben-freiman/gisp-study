@@ -1,0 +1,104 @@
+{
+ "categories": [
+  {
+   "n": 1,
+   "t": "Conceptual Foundations",
+   "w": 10.0
+  },
+  {
+   "n": 2,
+   "t": "Geospatial Data Fundamentals",
+   "w": 15.0
+  },
+  {
+   "n": 3,
+   "t": "Cartography and Visualization",
+   "w": 10.0
+  },
+  {
+   "n": 4,
+   "t": "Data Acquisition",
+   "w": 11.0
+  },
+  {
+   "n": 5,
+   "t": "Data Manipulation",
+   "w": 11.0
+  },
+  {
+   "n": 6,
+   "t": "Analytical Methods",
+   "w": 11.0
+  },
+  {
+   "n": 7,
+   "t": "Database Design and Management",
+   "w": 10.0
+  },
+  {
+   "n": 8,
+   "t": "Application Development",
+   "w": 7.0
+  },
+  {
+   "n": 9,
+   "t": "Systems Design and Management",
+   "w": 7.0
+  },
+  {
+   "n": 10,
+   "t": "Professional Practice",
+   "w": 8.0
+  }
+ ],
+ "ksas": {
+  "101": "Datums, coordinate systems and map projections",
+  "102": "Representing discrete features and continuous phenomena",
+  "103": "Earth geometry and its approximations",
+  "104": "Basic geomatics and its relationship to GIS",
+  "201": "Spatial data models and planar geometry",
+  "202": "Spatial data relationships",
+  "203": "Data quality",
+  "204": "Data resolution",
+  "205": "Data validation and uncertainty",
+  "206": "Metadata",
+  "207": "Temporal data",
+  "208": "Spatial data standards (ISO, FGDC, OGC)",
+  "301": "Graphic representation techniques and their implications",
+  "302": "Map design principles and essential map elements",
+  "303": "Surface interpretation and representation",
+  "304": "2D and 3D visualization",
+  "401": "Digitizing and other manual collection and conversion",
+  "402": "Field data collection",
+  "403": "Automated data collection and conversion",
+  "404": "Remotely sensed data sources and collection methods",
+  "405": "Crowd-sourced and open-source data and services",
+  "501": "Georeferencing, format conversion and data transformation",
+  "502": "Spatial data generalization",
+  "503": "Spatial file types, applications and limitations",
+  "504": "Data integration",
+  "601": "Data selection queries and views",
+  "602": "Data classification techniques and implications",
+  "603": "Analytical operations and methods",
+  "604": "Map algebra",
+  "605": "Descriptive and spatial statistics",
+  "701": "Relationships among database objects",
+  "702": "Database design",
+  "703": "Database management and administration",
+  "704": "Data security",
+  "801": "Data transfer protocols and APIs",
+  "802": "Coding, scripting and modeling basics",
+  "803": "Basic application development methods",
+  "901": "Systems architecture and design (platforms and environments)",
+  "902": "Systems and application security",
+  "903": "Trends in geospatial technology (cloud, real-time, GeoAI, big data)",
+  "1001": "Interpreting work-related policies and procedures",
+  "1002": "Ethics in technical GIS work",
+  "1003": "Managing, documenting and communicating GIS work",
+  "1004": "How GIS is used across other professions",
+  "1005": "GIS professional organizations and certification"
+ },
+ "version": "2026-12-03",
+ "questions": 221,
+ "terms": 777
+}

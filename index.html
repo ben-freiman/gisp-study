@@ -1,404 +1,475 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GISP Exam Simulator</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12324a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GISP Prep">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>GISP Exam Practice</title>
 <style>
-  :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --accent: #3b82f6;
-    --accent-hover: #2563eb;
-    --green: #22c55e;
-    --red: #ef4444;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --border: #334155;
-  }
-
-  * {
-    box-sizing: border-box;
-  }
-
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Segoe UI", Arial, sans-serif;
-    padding: 20px;
-    line-height: 1.5;
-  }
-
-  .container {
-    max-width: 850px;
-    margin: auto;
-  }
-
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 24px;
-    margin-bottom: 20px;
-  }
-
-  h1 {
-    margin: 0 0 6px 0;
-  }
-
-  .subtitle {
-    color: var(--muted);
-    margin-top: 0;
-  }
-
-  .controls {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
-  }
-
-  select {
-    flex: 1;
-    min-width: 180px;
-    padding: 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    font-size: 15px;
-  }
-
-  button {
-    width: 100%;
-    margin-top: 10px;
-    padding: 14px;
-    border: none;
-    border-radius: 10px;
-    font-size: 16px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s ease;
-  }
-
-  button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .answer {
-    background: #334155;
-    color: white;
-    text-align: left;
-  }
-
-  .answer:hover {
-    background: #475569;
-  }
-
-  .primary {
-    background: var(--accent);
-    color: white;
-  }
-
-  .primary:hover:not(:disabled) {
-    background: var(--accent-hover);
-  }
-
-  .correct {
-    color: var(--green);
-    font-weight: bold;
-  }
-
-  .incorrect {
-    color: var(--red);
-    font-weight: bold;
-  }
-
-  .score-row {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 8px;
-    font-weight: 600;
-  }
-
-  .progress {
-    width: 100%;
-    height: 14px;
-    background: #334155;
-    border-radius: 20px;
-    overflow: hidden;
-  }
-
-  .progress-bar {
-    height: 100%;
-    width: 0%;
-    background: var(--accent);
-    transition: width 0.25s ease;
-  }
-
-  .topic-badge {
-    display: inline-block;
-    padding: 5px 12px;
-    background: #2563eb;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    margin-bottom: 10px;
-  }
-
-  .definition-text {
-    font-size: 18px;
-    margin: 16px 0 20px 0;
-  }
-
-  .error-box {
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid var(--red);
-    color: #fca5a5;
-    padding: 14px;
-    border-radius: 10px;
-  }
+/*
+VOICE: calm, exam-room focus; clear verdicts, no fuss
+IDEA: a surveyor's field book: ruled pages, contour lines, ink stamps for right and wrong
+PICTURE: the question card itself; topo contours behind the header band
+COLOUR: deep survey navy ground, field-green accent, coral for misses, paper white cards
+TYPE: system UI stack (works offline), tabular numbers for scores
+*/
+:root{color-scheme:light;--bg:#eef2f4;--paper:#ffffff;--ink:#14212b;--muted:#5a6b78;--line:#d6dee4;--navy:#12324a;
+  --green:#2e7d6b;--green-bg:#e3f2ed;--red:#c9473f;--red-bg:#fbe9e7;--amber:#a86a00;--chip:#e9eef2;--focus:#2e7d6b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1a26;--paper:#122636;--ink:#e8eef2;--muted:#9fb2c0;--line:#24394a;
+  --green:#4fb49a;--green-bg:#163a33;--red:#f07a70;--red-bg:#3a1f22;--amber:#f0b44c;--chip:#1b3346;--focus:#4fb49a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1a26;--paper:#122636;--ink:#e8eef2;--muted:#9fb2c0;--line:#24394a;
+  --green:#4fb49a;--green-bg:#163a33;--red:#f07a70;--red-bg:#3a1f22;--amber:#f0b44c;--chip:#1b3346;--focus:#4fb49a}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.top{background:var(--navy);color:#fff;padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px) 22px;position:relative;overflow:hidden}
+.top svg.topo{position:absolute;inset:0;width:100%;height:100%;opacity:.22;pointer-events:none}
+.top .row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:820px;margin:0 auto}
+.top h1{font-size:clamp(22px,5vw,30px);line-height:1.1;margin:0;letter-spacing:-.01em}
+.top p{margin:4px 0 0;color:#c8d8e2;font-size:14px}
+.wrap{max-width:820px;margin:0 auto;padding:18px max(4vw,14px) calc(40px + env(safe-area-inset-bottom))}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+h2{font-size:19px;margin:0 0 10px}
+h3{font-size:16px;margin:16px 0 8px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:600}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.primary{background:#2e7d6b;border-color:#2e7d6b}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:inherit;border-color:rgba(255,255,255,.35)}
+.btn.block{width:100%}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}.btnrow .btn{flex:1 1 140px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;background:var(--chip);padding:4px;border-radius:12px}
+.seg button{border:0;background:transparent;border-radius:9px;min-height:42px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.cats{display:grid;gap:6px}
+.cat{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.cat input{width:20px;height:20px;accent-color:var(--green);margin:0}
+.cat .nm{font-weight:600;font-size:15px}.cat .nm span{color:var(--muted);font-weight:400}
+.meter{height:6px;background:var(--chip);border-radius:6px;overflow:hidden;margin-top:5px}
+.meter i{display:block;height:100%;background:var(--green)}
+.meter i.lo{background:var(--red)}.meter i.mid{background:var(--amber)}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stat b{display:block;font-size:clamp(22px,6vw,30px);font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+select{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--paper);padding:8px 10px;font-size:16px}
+label.lbl{display:block;font-weight:600;margin:14px 0 6px}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--muted)}
+.bar{height:8px;background:var(--chip);border-radius:8px;overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:var(--green);transition:width .25s}
+.stem{font-size:18px;line-height:1.5;margin:6px 0 12px;font-weight:550}
+pre.code{background:var(--chip);border-radius:10px;padding:12px;overflow-x:auto;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;margin:0 0 12px}
+.hint{font-size:14px;color:var(--amber);font-weight:600;margin:-4px 0 10px}
+.opt{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;width:100%;text-align:left;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:12px;margin-bottom:8px;min-height:52px}
+.opt .key{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:14px}
+.opt.multi .key{border-radius:7px}
+.opt[aria-checked=true]{border-color:var(--green)}.opt[aria-checked=true] .key{background:var(--green);border-color:var(--green);color:#fff}
+.opt.right{border-color:var(--green);background:var(--green-bg)}.opt.wrong{border-color:var(--red);background:var(--red-bg)}
+.opt.right .key{background:var(--green);border-color:var(--green);color:#fff}.opt.wrong .key{background:var(--red);border-color:var(--red);color:#fff}
+.pick-note{display:block;font-size:13px;font-weight:700;margin-top:4px;color:var(--muted)}
+.opt.right .pick-note{color:var(--green)}.opt.wrong .pick-note{color:var(--red)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:4px 10px;font-size:13px;min-height:30px}
+.verdict{border-radius:12px;padding:12px 14px;margin:6px 0 12px;font-weight:700}
+.verdict.ok{background:var(--green-bg);color:var(--green)}.verdict.no{background:var(--red-bg);color:var(--red)}
+.exp{border-left:4px solid var(--green);padding:2px 0 2px 12px;margin:10px 0}
+.nav{display:flex;gap:8px;margin-top:12px}.nav .btn{flex:1}
+.flag[aria-pressed=true]{color:var(--amber);border-color:var(--amber)}
+.palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px}
+.palette button{min-height:42px;border-radius:8px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-variant-numeric:tabular-nums}
+.palette button.done{background:var(--chip)}.palette button.cur{border:2px solid var(--green)}.palette button.fl{color:var(--amber);border-color:var(--amber)}
+.timer{font-variant-numeric:tabular-nums;font-weight:700}.timer.low{color:var(--red)}
+.score{font-size:clamp(48px,14vw,72px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.cbreak{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:4px 10px;align-items:center;font-size:14px}
+.cbreak .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details.rev{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+details.rev summary{cursor:pointer;font-weight:600}
+.search{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--paper);padding:8px 12px;font-size:16px}
+.gl p{margin:0}.gl .item{border-bottom:1px solid var(--line);padding:10px 0}
+.gl .item button{border:0;background:none;padding:0;font-weight:700;text-align:left;color:var(--ink);font-size:16px}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:86vh;background:var(--paper);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,15,25,.55)}
+dialog .in{padding:18px;overflow-y:auto;max-height:86vh}
+dialog h3{margin-top:0;font-size:19px}
+.also{background:var(--chip);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+.hidden{display:none!important}
+.center{text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-
-<div class="container">
-
-  <div class="card">
-    <h1>GISP Exam Simulator</h1>
-    <p class="subtitle" id="termCountLabel">Loading terms...</p>
-
-    <div class="controls">
-      <select id="topicFilter">
-        <option value="ALL">All Topics</option>
-      </select>
-
-      <select id="quizSize">
-        <option value="25">25 Questions</option>
-        <option value="50">50 Questions</option>
-        <option value="100">100 Questions</option>
-      </select>
-    </div>
-
-    <button class="primary" id="startQuiz" disabled>Start Quiz</button>
-  </div>
-
-  <div class="card">
-    <div class="score-row">
-      <span id="score">Score: 0%</span>
-      <span id="progressText">0 / 0</span>
-    </div>
-    <div class="progress">
-      <div class="progress-bar" id="progressBar"></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div id="questionArea">
-      Select a topic and click <strong>Start Quiz</strong> to begin.
-    </div>
-  </div>
-
+<header class="top">
+<svg class="topo" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#9fd3c4" stroke-width="1.4"><path d="M-20 160 C120 120 200 190 330 150 S560 80 820 130"/><path d="M-20 130 C110 95 210 160 340 120 S560 50 820 95"/><path d="M-20 100 C100 70 220 130 350 92 S560 20 820 60"/><path d="M-20 70 C95 45 230 100 360 64 S560 -8 820 28"/><ellipse cx="640" cy="150" rx="70" ry="26"/><ellipse cx="640" cy="150" rx="40" ry="13"/></g></svg>
+<div class="row">
+<div><h1 id="hTitle">GISP Exam Practice</h1><p id="hSub">2019 blueprint · December 2026 exam</p></div>
+<button class="btn ghost hidden" id="homeBtn" aria-label="Back to home">Home</button>
 </div>
+</header>
+<main class="wrap" id="app"><div class="card">Loading question bank…</div></main>
+
+<dialog id="dlg"><div class="in"><div id="dlgBody"></div><button class="btn block" id="dlgClose" style="margin-top:14px">Close</button></div></dialog>
 
 <script>
-let terms = [];
-let quiz = [];
-let current = 0;
-let correctCount = 0;
+{
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LETTERS = "ABCDEFGH";
+const KEY = "gisp-exam-practice-v1";
+let Q = [], G = [], META = null;
+let store = {q: {}, sessions: [], prefs: {}};
+let S = null; // current session
+let timerId = null;
 
-const topicFilter = document.getElementById("topicFilter");
-const quizSize = document.getElementById("quizSize");
-const startBtn = document.getElementById("startQuiz");
-const scoreEl = document.getElementById("score");
-const progressTextEl = document.getElementById("progressText");
-const progressBar = document.getElementById("progressBar");
-const questionArea = document.getElementById("questionArea");
-const termCountLabel = document.getElementById("termCountLabel");
+try { const raw = localStorage.getItem(KEY); if (raw) store = Object.assign(store, JSON.parse(raw)); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
 
-// Load terms.json
-fetch("terms.json")
-  .then(response => {
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: Could not load terms.json`);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const catName = n => (META.categories.find(c => c.n === n) || {}).t || "";
+const qStat = id => store.q[id] || {n: 0, c: 0, last: null, flag: false};
+const meterCls = p => p < 60 ? "lo" : p < 75 ? "mid" : "";
+
+/* ---------- home ---------- */
+function home() {
+  stopTimer(); S = null;
+  $("#homeBtn").classList.add("hidden");
+  const prefs = Object.assign({mode: "practice", n: 25, pool: "unseen", order: "weighted", cats: META.categories.map(c => c.n), timed: true}, store.prefs);
+  const seen = Q.filter(q => qStat(q.id).n > 0);
+  const attempts = Object.values(store.q).reduce((s, v) => s + v.n, 0);
+  const correct = Object.values(store.q).reduce((s, v) => s + v.c, 0);
+  const lastRight = seen.filter(q => qStat(q.id).last === true).length;
+  const missedNow = seen.filter(q => qStat(q.id).last === false).length;
+  const flagged = Q.filter(q => qStat(q.id).flag).length;
+  const catRows = META.categories.map(c => {
+    const qs = Q.filter(q => q.c === c.n), sq = qs.filter(q => qStat(q.id).n > 0);
+    const right = sq.filter(q => qStat(q.id).last === true).length;
+    const p = pct(right, sq.length);
+    const checked = prefs.cats.includes(c.n) ? "checked" : "";
+    return `<label class="cat"><input type="checkbox" value="${c.n}" ${checked} class="catbox">
+      <div><div class="nm">${c.n}. ${esc(c.t)} <span>· ${c.w}%</span></div>
+      <div class="meter" title="Latest-attempt accuracy"><i class="${sq.length ? meterCls(p) : ""}" style="width:${sq.length ? p : 0}%"></i></div>
+      <div class="small muted">${sq.length}/${qs.length} seen${sq.length ? ` · ${p}% right on latest try` : ""}</div></div>
+      <span class="small muted">${qs.length}</span></label>`;
+  }).join("");
+  const recent = store.sessions.slice(-5).reverse().map(s =>
+    `<div class="cbreak"><span>${esc(new Date(s.d).toLocaleDateString())} · ${s.mode === "exam" ? "Exam" : "Practice"} · ${s.n} Q</span><span class="r"><b>${s.p}%</b></span></div>`).join("");
+  app.innerHTML = `
+  <section class="card" aria-label="Your progress">
+    <h2>Your progress</h2>
+    <div class="stat">
+      <div><b>${seen.length}<span class="small">/${Q.length}</span></b><span>questions seen</span></div>
+      <div><b>${seen.length ? pct(lastRight, seen.length) : 0}%</b><span>right on latest try</span></div>
+      <div><b>${attempts}</b><span>answers given</span></div>
+    </div>
+    ${recent ? `<h3>Recent sessions</h3>${recent}` : `<p class="small muted" style="margin:12px 0 0">Progress is saved in this browser on this device.</p>`}
+  </section>
+
+  <section class="card" aria-label="Start a session" id="setup">
+    <h2>Start a session</h2>
+    <label class="lbl">Mode</label>
+    <div class="seg" id="modeSeg" role="group">
+      <button data-v="practice" aria-pressed="${prefs.mode === "practice"}">Practice</button>
+      <button data-v="exam" aria-pressed="${prefs.mode === "exam"}">Exam simulation</button>
+    </div>
+    <p class="small muted" id="modeNote" style="margin:6px 0 0"></p>
+
+    <label class="lbl">Number of questions</label>
+    <div class="seg" id="nSeg" role="group">${[10, 25, 50, 100].map(n => `<button data-v="${n}" aria-pressed="${prefs.n === n}">${n}</button>`).join("")}<button data-v="0" aria-pressed="${prefs.n === 0}">All</button></div>
+
+    <label class="lbl" for="poolSel">Which questions</label>
+    <select id="poolSel">
+      <option value="unseen">Unseen first, then the rest</option>
+      <option value="all">Any question, random</option>
+      <option value="missed">Only ones I missed last time (${missedNow})</option>
+      <option value="flagged">Only flagged questions (${flagged})</option>
+    </select>
+
+    <label class="lbl" for="orderSel">Topic mix</label>
+    <select id="orderSel">
+      <option value="weighted">Weighted by the exam blueprint</option>
+      <option value="random">Random across selected topics</option>
+      <option value="grouped">Grouped by topic, in blueprint order</option>
+    </select>
+
+    <label class="lbl">Topics <button class="tag" id="allCats" type="button" style="margin-left:6px">All</button> <button class="tag" id="noCats" type="button">None</button></label>
+    <div class="cats">${catRows}</div>
+    <p class="small muted" id="availNote"></p>
+    <button class="btn primary block" id="startBtn" style="margin-top:8px">Start</button>
+  </section>
+
+  <section class="card">
+    <h2>Study tools</h2>
+    <div class="btnrow">
+      <button class="btn" id="glossBtn">Glossary (${G.length} terms)</button>
+      <a class="btn" href="classic.html" style="text-decoration:none;color:inherit">Term drill (classic)</a>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">Original practice questions written to mirror the GISCI exam format and the 2019 blueprint. Not affiliated with GISCI. Take GISCI's official practice exam too.</p>
+    <button class="tag" id="resetBtn" style="margin-top:10px">Reset my progress</button>
+  </section>`;
+
+  $("#poolSel").value = prefs.pool; $("#orderSel").value = prefs.order;
+  const getPrefs = () => ({
+    mode: $("#modeSeg [aria-pressed=true]").dataset.v,
+    n: +$("#nSeg [aria-pressed=true]").dataset.v,
+    pool: $("#poolSel").value, order: $("#orderSel").value,
+    cats: [...document.querySelectorAll(".catbox:checked")].map(b => +b.value), timed: true});
+  const refresh = () => {
+    const p = getPrefs();
+    $("#modeNote").textContent = p.mode === "exam"
+      ? "Timed at the real exam's pace (4 hours ÷ 100 questions = 2.4 min each). No feedback until you finish; flag and revisit questions."
+      : "Instant feedback after each question, with explanations and term definitions.";
+    const avail = buildPool(p).length;
+    $("#availNote").textContent = `${avail} question${avail === 1 ? "" : "s"} available with these settings.`;
+    $("#startBtn").disabled = avail === 0;
+  };
+  document.querySelectorAll(".seg").forEach(seg => seg.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); refresh();
+  }));
+  $("#setup").addEventListener("change", refresh);
+  $("#allCats").onclick = () => { document.querySelectorAll(".catbox").forEach(b => b.checked = true); refresh(); };
+  $("#noCats").onclick = () => { document.querySelectorAll(".catbox").forEach(b => b.checked = false); refresh(); };
+  $("#startBtn").onclick = () => { const p = getPrefs(); store.prefs = p; save(); start(p); };
+  $("#glossBtn").onclick = glossary;
+  $("#resetBtn").onclick = () => confirmBox("Reset all progress?", "This clears your answer history, flags and session scores on this device.", "Reset", () => { store = {q: {}, sessions: [], prefs: store.prefs}; save(); home(); });
+  refresh();
+}
+
+/* ---------- pool & selection ---------- */
+function buildPool(p) {
+  let pool = Q.filter(q => p.cats.includes(q.c));
+  if (p.pool === "missed") pool = pool.filter(q => qStat(q.id).last === false);
+  if (p.pool === "flagged") pool = pool.filter(q => qStat(q.id).flag);
+  return pool;
+}
+function pick(p) {
+  const pool = buildPool(p);
+  const n = p.n === 0 ? pool.length : Math.min(p.n, pool.length);
+  const rank = list => {
+    if (p.pool !== "unseen") return shuffle(list);
+    const unseen = shuffle(list.filter(q => qStat(q.id).n === 0));
+    const seen = shuffle(list.filter(q => qStat(q.id).n > 0)).sort((a, b) => (qStat(b.id).last === false) - (qStat(a.id).last === false));
+    return [...unseen, ...seen];
+  };
+  let chosen = [];
+  if (p.order === "weighted" && n < pool.length) {
+    const cats = META.categories.filter(c => p.cats.includes(c.n));
+    const wsum = cats.reduce((s, c) => s + c.w, 0);
+    const quota = cats.map(c => ({c: c.n, want: n * c.w / wsum, list: rank(pool.filter(q => q.c === c.n))}));
+    quota.forEach(o => { o.take = Math.min(Math.floor(o.want), o.list.length); });
+    let left = n - quota.reduce((s, o) => s + o.take, 0);
+    quota.sort((a, b) => (b.want - Math.floor(b.want)) - (a.want - Math.floor(a.want)));
+    while (left > 0) { let moved = false; for (const o of quota) { if (left > 0 && o.take < o.list.length) { o.take++; left--; moved = true; } } if (!moved) break; }
+    quota.forEach(o => chosen.push(...o.list.slice(0, o.take)));
+    chosen = shuffle(chosen);
+  } else {
+    chosen = rank(pool).slice(0, n);
+    if (p.order === "grouped") chosen.sort((a, b) => +a.k - +b.k);
+    else if (p.order === "weighted") chosen = shuffle(chosen);
+  }
+  return chosen;
+}
+
+/* ---------- session ---------- */
+function start(p) {
+  const qs = pick(p);
+  if (!qs.length) return;
+  S = {mode: p.mode, items: qs.map(q => {
+        let order = q.o.map((_, i) => i);
+        if (q.f) { if (Math.random() < .5) order.reverse(); } else order = shuffle(order);
+        return {q, order, pick: [], done: false, right: null, flag: qStat(q.id).flag};
+      }), i: 0, started: Date.now()};
+  if (S.mode === "exam") { S.deadline = Date.now() + qs.length * 144000; startTimer(); }
+  $("#homeBtn").classList.remove("hidden");
+  render();
+}
+function isRight(it) {
+  const a = [...it.q.a].sort().join(), b = [...it.pick].sort().join();
+  return a === b;
+}
+function record(it) {
+  const st = Object.assign({n: 0, c: 0, last: null, flag: false}, store.q[it.q.id]);
+  st.n++; if (it.right) st.c++; st.last = it.right; st.flag = it.flag;
+  store.q[it.q.id] = st;
+}
+function render() {
+  const it = S.items[S.i], q = it.q, total = S.items.length;
+  const answered = S.items.filter(x => S.mode === "exam" ? x.pick.length : x.done).length;
+  const reveal = S.mode === "practice" && it.done;
+  const opts = it.order.map((oi, pos) => {
+    const o = q.o[oi], chosen = it.pick.includes(oi);
+    let cls = q.m ? "opt multi" : "opt";
+    if (reveal) { if (q.a.includes(oi)) cls += " right"; else if (chosen) cls += " wrong"; }
+    if (reveal) {
+      const isAns = q.a.includes(oi);
+      const note = chosen && isAns ? "Your answer ✓" : chosen ? "Your answer ✗" : isAns ? "Correct answer (missed)" : "";
+      const terms = o.g.length ? `<div class="tags">${o.g.map(g => `<button class="tag" data-g="${g}">${esc(G[g].t)}</button>`).join("")}</div>` : "";
+      return `<div class="${cls}"><span class="key">${LETTERS[pos]}</span><span>${esc(o.t)}${note ? `<span class="pick-note">${note}</span>` : ""}${terms}</span></div>`;
     }
-    return response.json();
-  })
-  .then(data => {
-    if (!Array.isArray(data) || data.length === 0) {
-      throw new Error("terms.json is empty or not a valid JSON array.");
-    }
-
-    terms = data;
-    termCountLabel.textContent = `${terms.length}-Term Study System`;
-
-    // Populate unique sorted topics
-    const topics = [...new Set(terms.map(t => t.topic).filter(Boolean))].sort();
-    topics.forEach(t => {
-      const option = document.createElement("option");
-      option.value = t;
-      option.textContent = t;
-      topicFilter.appendChild(option);
-    });
-
-    startBtn.disabled = false;
-  })
-  .catch(err => {
-    termCountLabel.textContent = "Failed to load study deck";
-    questionArea.innerHTML = `
-      <div class="error-box">
-        <strong>Error loading terms.json:</strong> ${err.message}<br><br>
-        Make sure <code>terms.json</code> is in the same folder and you are running this via a local server (e.g., VS Code Live Server or Python <code>http.server</code>) rather than opening the file directly via <code>file://</code>.
-      </div>
-    `;
-  });
-
-// True Fisher-Yates shuffle
-function shuffle(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
+    return `<button class="${cls}" role="${q.m ? "checkbox" : "radio"}" aria-checked="${chosen}" data-o="${oi}">
+      <span class="key">${LETTERS[pos]}</span><span>${esc(o.t)}</span></button>`;
+  }).join("");
+  let feedback = "";
+  if (reveal) {
+    const correctLetters = it.order.map((oi, pos) => q.a.includes(oi) ? LETTERS[pos] : "").join("");
+    feedback = `<div class="verdict ${it.right ? "ok" : "no"}" role="status">${it.right ? "Correct" : `Not quite. Answer: ${correctLetters}`}</div>
+      <div class="exp">${esc(q.e)}</div>
+      ${q.r.length ? `<h3>Key terms</h3><div class="tags">${q.r.map(g => `<button class="tag" data-g="${g}">${esc(G[g].t)}</button>`).join("")}</div>` : ""}`;
   }
-  return copy;
+  const timer = S.mode === "exam" ? `<span class="timer" id="timer"></span>` : `<span class="small muted">Score ${pct(S.items.filter(x => x.right).length, S.items.filter(x => x.done).length)}%</span>`;
+  let navBtns;
+  if (S.mode === "practice") {
+    navBtns = it.done
+      ? `<button class="btn primary" id="nextBtn">${S.i + 1 < total ? "Next question" : "See results"}</button>`
+      : `<button class="btn primary" id="submitBtn" ${it.pick.length ? "" : "disabled"}>Check answer</button>`;
+  } else {
+    navBtns = `<button class="btn" id="prevBtn" ${S.i ? "" : "disabled"}>Previous</button>
+      ${S.i + 1 < total ? `<button class="btn primary" id="nextBtn">Next</button>` : `<button class="btn primary" id="finishBtn">Finish exam</button>`}`;
+  }
+  app.innerHTML = `<section class="card">
+    <div class="qhead"><b>Question ${S.i + 1} of ${total}</b>${timer}</div>
+    <div class="bar"><i style="width:${pct(answered, total)}%"></i></div>
+    <div class="qhead"><span class="chip">${q.c}. ${esc(catName(q.c))} · ${esc(q.k)}</span>
+      <button class="tag flag" id="flagBtn" aria-pressed="${it.flag}">${it.flag ? "Flagged" : "Flag"}</button></div>
+    <div class="stem">${esc(q.m ? q.s.replace(/\s*Select all that apply\.?$/i, "") : q.s)}</div>
+    ${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ""}
+    ${q.m ? `<div class="hint">Select all that apply</div>` : ""}
+    <div role="${q.m ? "group" : "radiogroup"}" aria-label="Answer options">${opts}</div>
+    ${feedback}
+    <div class="nav">${navBtns}</div>
+  </section>
+  ${S.mode === "exam" ? `<section class="card"><h3 style="margin-top:0">Jump to question</h3><div class="palette">${S.items.map((x, k) =>
+    `<button data-j="${k}" class="${x.pick.length ? "done" : ""} ${k === S.i ? "cur" : ""} ${x.flag ? "fl" : ""}" aria-label="Question ${k + 1}${x.flag ? ", flagged" : ""}">${k + 1}</button>`).join("")}</div>
+    <button class="btn block" id="finishBtn2" style="margin-top:12px">Finish exam</button></section>` : ""}`;
+  tick();
+  app.querySelectorAll(".opt:not(:disabled)").forEach(b => b.onclick = () => {
+    const oi = +b.dataset.o;
+    if (q.m) it.pick = it.pick.includes(oi) ? it.pick.filter(x => x !== oi) : [...it.pick, oi];
+    else it.pick = [oi];
+    render();
+  });
+  app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => showTerm(+b.dataset.g));
+  app.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { S.i = +b.dataset.j; render(); });
+  $("#flagBtn").onclick = () => { it.flag = !it.flag; const st = Object.assign({n: 0, c: 0, last: null}, store.q[q.id]); st.flag = it.flag; store.q[q.id] = st; save(); render(); };
+  const sub = $("#submitBtn"); if (sub) sub.onclick = () => { it.done = true; it.right = isRight(it); record(it); save(); render(); };
+  const nx = $("#nextBtn"); if (nx) nx.onclick = () => { if (S.i + 1 < total) { S.i++; render(); window.scrollTo(0, 0); } else finish(); };
+  const pv = $("#prevBtn"); if (pv) pv.onclick = () => { S.i--; render(); };
+  [$("#finishBtn"), $("#finishBtn2")].forEach(b => b && (b.onclick = () => {
+    const un = S.items.filter(x => !x.pick.length).length;
+    confirmBox("Finish the exam?", un ? `${un} question${un === 1 ? " is" : "s are"} unanswered and will be scored wrong.` : "All questions are answered.", "Finish", finish);
+  }));
 }
 
-startBtn.addEventListener("click", () => {
-  const topic = topicFilter.value;
-  const size = parseInt(quizSize.value, 10);
-
-  const source = topic === "ALL"
-    ? terms
-    : terms.filter(t => t.topic === topic);
-
-  quiz = shuffle(source).slice(0, Math.min(size, source.length));
-  current = 0;
-  correctCount = 0;
-
-  // Reset scoreboard & progress bar
-  scoreEl.textContent = "Score: 0%";
-  progressTextEl.textContent = `0 / ${quiz.length}`;
-  progressBar.style.width = "0%";
-
-  renderQuestion();
-});
-
-function renderQuestion() {
-  if (current >= quiz.length) {
-    return showResults();
-  }
-
-  const q = quiz[current];
-
-  // Prefer distractors from the same topic, fall back to any term if needed
-  const sameTopicPool = terms.filter(t => t.topic === q.topic && t.term !== q.term);
-  const otherPool = terms.filter(t => t.topic !== q.topic && t.term !== q.term);
-
-  const distractorPool = sameTopicPool.length >= 3
-    ? sameTopicPool
-    : [...sameTopicPool, ...shuffle(otherPool)];
-
-  const distractors = shuffle(distractorPool)
-    .slice(0, 3)
-    .map(t => t.term);
-
-  const answers = shuffle([q.term, ...distractors]);
-
-  // Build question UI safely without inline onclick string issues
-  questionArea.innerHTML = "";
-
-  if (q.topic) {
-    const badge = document.createElement("div");
-    badge.className = "topic-badge";
-    badge.textContent = q.topic;
-    questionArea.appendChild(badge);
-  }
-
-  const header = document.createElement("h2");
-  header.textContent = `Question ${current + 1} of ${quiz.length}`;
-  questionArea.appendChild(header);
-
-  const def = document.createElement("p");
-  def.className = "definition-text";
-  def.textContent = q.definition;
-  questionArea.appendChild(def);
-
-  answers.forEach(answerText => {
-    const btn = document.createElement("button");
-    btn.className = "answer";
-    btn.textContent = answerText;
-    btn.addEventListener("click", () => selectAnswer(answerText));
-    questionArea.appendChild(btn);
-  });
+/* ---------- timer ---------- */
+function startTimer() { stopTimer(); timerId = setInterval(tick, 1000); }
+function stopTimer() { if (timerId) clearInterval(timerId); timerId = null; }
+function tick() {
+  const el = $("#timer"); if (!S || S.mode !== "exam" || !el) return;
+  const ms = Math.max(0, S.deadline - Date.now());
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
+  el.textContent = `${h ? h + ":" : ""}${String(m).padStart(h ? 2 : 1, "0")}:${String(s).padStart(2, "0")} left`;
+  el.classList.toggle("low", ms < 300000);
+  if (ms === 0) finish(true);
 }
 
-function selectAnswer(selected) {
-  const q = quiz[current];
-  const isCorrect = selected === q.term;
-
-  if (isCorrect) {
-    correctCount++;
-  }
-
-  const answeredCount = current + 1;
-  const percent = Math.round((correctCount / answeredCount) * 100);
-
-  scoreEl.textContent = `Score: ${percent}%`;
-  progressTextEl.textContent = `${answeredCount} / ${quiz.length}`;
-  progressBar.style.width = `${(answeredCount / quiz.length) * 100}%`;
-
-  questionArea.innerHTML = "";
-
-  const status = document.createElement("h2");
-  status.className = isCorrect ? "correct" : "incorrect";
-  status.textContent = isCorrect ? "✅ Correct" : "❌ Incorrect";
-  questionArea.appendChild(status);
-
-  if (!isCorrect) {
-    const yourPick = document.createElement("p");
-    yourPick.innerHTML = `<strong>Your Answer:</strong> `;
-    yourPick.appendChild(document.createTextNode(selected));
-    questionArea.appendChild(yourPick);
-  }
-
-  const correctTermP = document.createElement("p");
-  correctTermP.innerHTML = `<strong>Correct Term:</strong> `;
-  correctTermP.appendChild(document.createTextNode(q.term));
-  questionArea.appendChild(correctTermP);
-
-  const defP = document.createElement("p");
-  defP.innerHTML = `<strong>Definition:</strong><br>`;
-  defP.appendChild(document.createTextNode(q.definition));
-  questionArea.appendChild(defP);
-
-  const nextBtn = document.createElement("button");
-  nextBtn.className = "primary";
-  nextBtn.textContent = current + 1 < quiz.length ? "Next Question" : "See Results";
-  nextBtn.addEventListener("click", () => {
-    current++;
-    renderQuestion();
-  });
-  questionArea.appendChild(nextBtn);
+/* ---------- results ---------- */
+function finish(timeUp) {
+  stopTimer();
+  if (S.mode === "exam") S.items.forEach(it => { it.done = true; it.right = it.pick.length ? isRight(it) : false; record(it); });
+  const items = S.items.filter(it => it.done);
+  const right = items.filter(it => it.right).length, p = pct(right, items.length);
+  store.sessions.push({d: Date.now(), mode: S.mode, n: items.length, p}); store.sessions = store.sessions.slice(-50); save();
+  const cats = META.categories.map(c => { const xs = items.filter(it => it.q.c === c.n); return {c, n: xs.length, r: xs.filter(it => it.right).length}; }).filter(x => x.n);
+  const missed = items.filter(it => !it.right);
+  const rev = missed.map(it => {
+    const q = it.q;
+    const lettersOf = arr => it.order.map((oi, pos) => arr.includes(oi) ? LETTERS[pos] : "").join("") || "none";
+    return `<details class="rev"><summary>${esc(q.s.length > 110 ? q.s.slice(0, 107) + "…" : q.s)}</summary>
+      ${q.code ? `<pre class="code" style="margin-top:8px">${esc(q.code)}</pre>` : ""}
+      ${it.order.map((oi, pos) => `<p class="small" style="margin:6px 0;${q.a.includes(oi) ? "color:var(--green);font-weight:700" : it.pick.includes(oi) ? "color:var(--red)" : ""}">${LETTERS[pos]}. ${esc(q.o[oi].t)}</p>`).join("")}
+      <p class="small"><b>Your answer:</b> ${lettersOf(it.pick)} · <b>Correct:</b> ${lettersOf(q.a)}</p>
+      <div class="exp small">${esc(q.e)}</div>
+      <div class="tags">${q.r.map(g => `<button class="tag" data-g="${g}">${esc(G[g].t)}</button>`).join("")}</div></details>`;
+  }).join("");
+  const missedIds = missed.map(it => it.q.id);
+  app.innerHTML = `<section class="card center">
+      ${timeUp ? `<p class="verdict no">Time's up</p>` : ""}
+      <div class="score">${p}%</div>
+      <p class="muted" style="margin:6px 0 0">${right} of ${items.length} correct · ${S.mode === "exam" ? "Exam simulation" : "Practice"}</p>
+      <p class="small muted">GISCI has historically cited 75% as the passing mark. Treat it as a rough target.</p>
+    </section>
+    <section class="card"><h2>By topic</h2><div class="cbreak">${cats.map(x => { const cp = pct(x.r, x.n); return `<span>${x.c.n}. ${esc(x.c.t)}<div class="meter"><i class="${meterCls(cp)}" style="width:${cp}%"></i></div></span><span class="r">${x.r}/${x.n}</span>`; }).join("")}</div></section>
+    ${missed.length ? `<section class="card"><h2>Review missed (${missed.length})</h2>${rev}
+      <button class="btn primary block" id="retryBtn" style="margin-top:8px">Practice these ${missed.length} again</button></section>` : `<section class="card center"><b>Perfect session.</b></section>`}
+    <div class="btnrow"><button class="btn" id="again">New session</button></div>`;
+  app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => showTerm(+b.dataset.g));
+  $("#again").onclick = home;
+  const rb = $("#retryBtn"); if (rb) rb.onclick = () => {
+    S = {mode: "practice", i: 0, items: shuffle(Q.filter(q => missedIds.includes(q.id))).map(q => {
+      let order = q.o.map((_, i) => i); order = q.f ? order : shuffle(order);
+      return {q, order, pick: [], done: false, right: null, flag: qStat(q.id).flag}; })};
+    render(); window.scrollTo(0, 0);
+  };
+  window.scrollTo(0, 0);
 }
 
-function showResults() {
-  const finalPercent = Math.round((correctCount / quiz.length) * 100);
+/* ---------- glossary & dialogs ---------- */
+function showTerm(g) {
+  const t = G[g];
+  $("#dlgBody").innerHTML = `<h3>${esc(t.t)}</h3><p class="small muted" style="margin-top:-6px">${t.c}. ${esc(catName(t.c))} · ${esc(t.k)} ${esc(META.ksas[t.k] || "")}${t.p ? " · ★ Priority" : ""}</p>
+    <p>${esc(t.d)}</p>${t.x ? `<div class="also"><b>Also know:</b> ${esc(t.x)}</div>` : ""}`;
+  openDlg();
+}
+function confirmBox(title, msg, okText, onOk) {
+  $("#dlgBody").innerHTML = `<h3>${esc(title)}</h3><p>${esc(msg)}</p><button class="btn primary block" id="dlgOk">${esc(okText)}</button>`;
+  openDlg();
+  $("#dlgOk").onclick = () => { closeDlg(); onOk(); };
+}
+function openDlg() { const d = $("#dlg"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+function closeDlg() { const d = $("#dlg"); if (d.close) d.close(); else d.removeAttribute("open"); }
+$("#dlgClose").onclick = closeDlg;
+$("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDlg(); });
 
-  questionArea.innerHTML = `
-    <h2>Quiz Complete</h2>
-    <h1>${finalPercent}%</h1>
-    <p>${correctCount} / ${quiz.length} correct</p>
-  `;
+function glossary() {
+  stopTimer(); S = null;
+  $("#homeBtn").classList.remove("hidden");
+  app.innerHTML = `<section class="card"><h2>Glossary</h2>
+    <input class="search" id="gq" type="search" placeholder="Search ${G.length} terms…" autocomplete="off">
+    <select id="gc" style="margin-top:8px"><option value="0">All topics</option>${META.categories.map(c => `<option value="${c.n}">${c.n}. ${esc(c.t)}</option>`).join("")}</select>
+    <label class="small" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="gp" style="width:18px;height:18px;accent-color:var(--green)"> Priority terms only</label>
+    <p class="small muted" id="gcount"></p><div class="gl" id="glist"></div></section>`;
+  const draw = () => {
+    const s = $("#gq").value.trim().toLowerCase(), c = +$("#gc").value, p = $("#gp").checked;
+    const hits = G.map((t, i) => ({t, i})).filter(({t}) => (!c || t.c === c) && (!p || t.p) && (!s || t.t.toLowerCase().includes(s) || t.d.toLowerCase().includes(s)));
+    $("#gcount").textContent = `${hits.length} term${hits.length === 1 ? "" : "s"}`;
+    $("#glist").innerHTML = hits.slice(0, 200).map(({t, i}) => `<div class="item"><button data-g="${i}">${esc(t.t)}</button><p class="small muted">${esc(t.d.length > 140 ? t.d.slice(0, 137) + "…" : t.d)}</p></div>`).join("") + (hits.length > 200 ? `<p class="small muted">Showing the first 200. Refine your search to see more.</p>` : "");
+    $("#glist").querySelectorAll("[data-g]").forEach(b => b.onclick = () => showTerm(+b.dataset.g));
+  };
+  ["gq", "gc", "gp"].forEach(id => $("#" + id).addEventListener("input", draw));
+  draw();
+}
 
-  const restartBtn = document.createElement("button");
-  restartBtn.className = "primary";
-  restartBtn.textContent = "Practice Again";
-  restartBtn.addEventListener("click", () => startBtn.click());
-  questionArea.appendChild(restartBtn);
+$("#homeBtn").onclick = () => {
+  if (S && S.items.some(x => x.pick.length) && !S.items.every(x => x.done)) confirmBox("Leave this session?", "Answers you've already checked are saved. An unfinished exam won't be scored.", "Leave", home);
+  else home();
+};
+
+/* ---------- boot ---------- */
+Promise.all(["questions.json", "glossary.json", "meta.json"].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); })))
+  .then(([q, g, m]) => { Q = q; G = g; META = m; home(); })
+  .catch(err => { app.innerHTML = `<div class="card"><b>Couldn't load the question bank.</b><p class="small muted">${esc(err.message)}. If you opened this file directly, serve the folder over http (GitHub Pages does this automatically).</p></div>`; });
+
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
-
 </body>
 </html>
