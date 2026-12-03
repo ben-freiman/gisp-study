@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>GISP Exam Simulator</title>
+
+<style>
+
+body{
+    font-family:Arial,sans-serif;
+    max-width:1000px;
+    margin:20px auto;
+    padding:20px;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    margin-top:8px;
+    cursor:pointer;
+    border-radius:6px;
+    border:1px solid #ccc;
+}
+
+.correct{
+    background:#d4edda;
+}
+
+.incorrect{
+    background:#f8d7da;
+}
+
+#feedback{
+    margin-top:20px;
+    border:1px solid #ddd;
+    padding:15px;
+}
+
+#stats{
+    margin-bottom:20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>GISP Exam Simulator</h1>
+
+<div id="stats">
+
+<h3 id="score">
+0/0 (0%)
+</h3>
+
+<select id="topicFilter">
+<option value="ALL">All Topics</option>
+</select>
+
+<select id="quizLength">
+<option value="25">25 Questions</option>
+<option value="50">50 Questions</option>
+<option value="100">100 Questions</option>
+</select>
+
+<button id="startQuiz">Start Quiz</button>
+
+</div>
+
+<hr>
+
+<h2 id="question"></h2>
+
+<div id="answers"></div>
+
+<div id="feedback"></div>
+
+<script>
+
+let data=[];
+let questions=[];
+let currentQuestion=0;
+let score=0;
+
+async function loadCSV(){
+
+    const response =
+        await fetch("GISP_Dec2026_Terms2.csv");
+
+    const text = await response.text();
+
+    parseCSV(text);
+
+}
+
+function parseCSV(text){
+
+    const rows=text
+        .split(/\r?\n/)
+        .filter(r=>r.trim());
+
+    const headers=parseLine(rows[0]);
+
+    for(let i=1;i<rows.length;i++){
+
+        const cols=parseLine(rows[i]);
+
+        if(cols.length<4) continue;
+
+        data.push({
+            term:cols[0],
+            definition:cols[1],
+            related:cols[2],
+            topic:cols[3]
+        });
+
+    }
+
+    buildTopics();
+
+}
+
+function parseLine(line){
+
+    const result=[];
+    let current='';
+    let inQuotes=false;
+
+    for(let i=0;i<line.length;i++){
+
+        const ch=line[i];
+
+        if(ch==='\"'){
+            inQuotes=!inQuotes;
+        }
+        else if(ch===',' && !inQuotes){
+            result.push(current);
+            current='';
+        }
+        else{
+            current+=ch;
+        }
+
+    }
+
+    result.push(current);
+
+    return result;
+
+}
+
+function buildTopics(){
+
+    const topics=[
+        ...new Set(
+            data.map(d=>d.topic)
+        )
+    ];
+
+    const sel=
+        document.getElementById('topicFilter');
+
+    topics.sort();
+
+    topics.forEach(t=>{
+
+        const opt=
+            document.createElement('option');
+
+        opt.value=t;
+        opt.textContent=t;
+
+        sel.appendChild(opt);
+
+    });
+
+}
+
+function shuffle(arr){
+
+    return [...arr].sort(
+        ()=>Math.random()-0.5
+    );
+
+}
+
+document
+.getElementById('startQuiz')
+.onclick=()=>{
+
+    const topic=
+        document.getElementById('topicFilter')
+        .value;
+
+    const count=
+        Number(
+            document.getElementById('quizLength')
+            .value
+        );
+
+    let pool=data;
+
+    if(topic!=="ALL")
+        pool=pool.filter(
+            p=>p.topic===topic
+        );
+
+    questions=shuffle(pool)
+        .slice(0,count);
+
+    currentQuestion=0;
+    score=0;
+
+    nextQuestion();
+
+};
+
+function nextQuestion(){
+
+    if(currentQuestion>=questions.length){
+
+        document.getElementById('question')
+        .innerHTML='Quiz Complete';
+
+        document.getElementById('answers')
+        .innerHTML='';
+
+        return;
+    }
+
+    const q=
+        questions[currentQuestion];
+
+    document.getElementById('feedback')
+        .innerHTML='';
+
+    const answers=
+        shuffle(
+            [
+                q.term,
+                ...shuffle(data)
+                    .filter(
+                        d=>d.term!==q.term
+                    )
+                    .slice(0,3)
+                    .map(
+                        d=>d.term
+                    )
+            ]
+        );
+
+    document.getElementById('question')
+        .innerHTML=
+        'Definition:<br><br>' +
+        q.definition;
+
+    const div=
+        document.getElementById('answers');
+
+    div.innerHTML='';
+
+    answers.forEach(a=>{
+
+        const btn=
+            document.createElement('button');
+
+        btn.textContent=a;
+
+        btn.onclick=()=>{
+
+            let correct=
+                a===q.term;
+
+            if(correct)
+                score++;
+
+            let pct=Math.round(
+                score /
+                (currentQuestion+1)
+                *100
+            );
+
+            document
+            .getElementById('score')
+            .innerHTML=
+            score +
+            '/' +
+            (currentQuestion+1) +
+            ' (' +
+            pct +
+            '%)';
+
+            document
+            .getElementById('feedback')
+            .innerHTML=
+
+            '<h3>'
+            +(correct
+            ? '✅ Correct'
+            : '❌ Incorrect')
+            +'</h3>'
+
+            +'<b>Correct Term:</b><br>'
+            +q.term
+
+            +'<br><br><b>Definition:</b><br>'
+            +q.definition
+
+            +'<br><br><b>Related Terms:</b><br>'
+            +q.related
+
+            +'<br><br><b>Topic:</b><br>'
+            +q.topic
+
+            +'<br><br><button onclick=\"advance()\">Next Question</button>';
+
+        };
+
+        div.appendChild(btn);
+
+    });
+
+}
+
+function advance(){
+
+    currentQuestion++;
+    nextQuestion();
+
+}
+
+loadCSV();
+
+</script>
+
+</body>
+
+</html>
