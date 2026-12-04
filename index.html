@@ -99,6 +99,7 @@ dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:86
 dialog::backdrop{background:rgba(5,15,25,.55)}
 dialog .in{padding:18px;overflow-y:auto;max-height:86vh}
 dialog h3{margin-top:0;font-size:19px}
+.sync .tag{min-height:36px}
 .also{background:var(--chip);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
 .hidden{display:none!important}
 .center{text-align:center}
@@ -117,6 +118,7 @@ dialog h3{margin-top:0;font-size:19px}
 
 <dialog id="dlg"><div class="in"><div id="dlgBody"></div><button class="btn block" id="dlgClose" style="margin-top:14px">Close</button></div></dialog>
 
+<script src="firebase-config.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -130,7 +132,9 @@ let S = null; // current session
 let timerId = null;
 
 try { const raw = localStorage.getItem(KEY); if (raw) store = Object.assign(store, JSON.parse(raw)); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+const save = () => { saveLocal(); scheduleSync(); };
+let view = "home";
 
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
@@ -140,7 +144,7 @@ const meterCls = p => p < 60 ? "lo" : p < 75 ? "mid" : "";
 
 /* ---------- home ---------- */
 function home() {
-  stopTimer(); S = null;
+  stopTimer(); S = null; view = "home";
   $("#homeBtn").classList.add("hidden");
   const prefs = Object.assign({mode: "practice", n: 25, pool: "unseen", order: "weighted", cats: META.categories.map(c => c.n), timed: true}, store.prefs);
   const seen = Q.filter(q => qStat(q.id).n > 0);
@@ -170,7 +174,8 @@ function home() {
       <div><b>${seen.length ? pct(lastRight, seen.length) : 0}%</b><span>right on latest try</span></div>
       <div><b>${attempts}</b><span>answers given</span></div>
     </div>
-    ${recent ? `<h3>Recent sessions</h3>${recent}` : `<p class="small muted" style="margin:12px 0 0">Progress is saved in this browser on this device.</p>`}
+    ${recent ? `<h3>Recent sessions</h3>${recent}` : ""}
+    <div id="syncPanel" class="sync"></div>
   </section>
 
   <section class="card" aria-label="Start a session" id="setup">
@@ -240,8 +245,9 @@ function home() {
   $("#noCats").onclick = () => { document.querySelectorAll(".catbox").forEach(b => b.checked = false); refresh(); };
   $("#startBtn").onclick = () => { const p = getPrefs(); store.prefs = p; save(); start(p); };
   $("#glossBtn").onclick = glossary;
-  $("#resetBtn").onclick = () => confirmBox("Reset all progress?", "This clears your answer history, flags and session scores on this device.", "Reset", () => { store = {q: {}, sessions: [], prefs: store.prefs}; save(); home(); });
+  $("#resetBtn").onclick = () => confirmBox("Reset all progress?", "This clears your answer history, flags and session scores. If you are signed in, it also clears them on your other devices.", "Reset", () => { store = {q: {}, sessions: [], prefs: store.prefs, resetAt: Date.now()}; save(); home(); });
   refresh();
+  renderSync();
 }
 
 /* ---------- pool & selection ---------- */
@@ -290,7 +296,7 @@ function start(p) {
       }), i: 0, started: Date.now()};
   if (S.mode === "exam") { S.deadline = Date.now() + qs.length * 144000; startTimer(); }
   $("#homeBtn").classList.remove("hidden");
-  render();
+  view = "quiz"; render();
 }
 function isRight(it) {
   const a = [...it.q.a].sort().join(), b = [...it.pick].sort().join();
@@ -298,7 +304,7 @@ function isRight(it) {
 }
 function record(it) {
   const st = Object.assign({n: 0, c: 0, last: null, flag: false}, store.q[it.q.id]);
-  st.n++; if (it.right) st.c++; st.last = it.right; st.flag = it.flag;
+  st.n++; if (it.right) st.c++; st.last = it.right; st.flag = it.flag; st.t = Date.now();
   store.q[it.q.id] = st;
 }
 function render() {
@@ -359,7 +365,7 @@ function render() {
   });
   app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => showTerm(+b.dataset.g));
   app.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { S.i = +b.dataset.j; render(); });
-  $("#flagBtn").onclick = () => { it.flag = !it.flag; const st = Object.assign({n: 0, c: 0, last: null}, store.q[q.id]); st.flag = it.flag; store.q[q.id] = st; save(); render(); };
+  $("#flagBtn").onclick = () => { it.flag = !it.flag; const st = Object.assign({n: 0, c: 0, last: null}, store.q[q.id]); st.flag = it.flag; st.t = Date.now(); store.q[q.id] = st; save(); render(); };
   const sub = $("#submitBtn"); if (sub) sub.onclick = () => { it.done = true; it.right = isRight(it); record(it); save(); render(); };
   const nx = $("#nextBtn"); if (nx) nx.onclick = () => { if (S.i + 1 < total) { S.i++; render(); window.scrollTo(0, 0); } else finish(); };
   const pv = $("#prevBtn"); if (pv) pv.onclick = () => { S.i--; render(); };
@@ -440,7 +446,7 @@ $("#dlgClose").onclick = closeDlg;
 $("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDlg(); });
 
 function glossary() {
-  stopTimer(); S = null;
+  stopTimer(); S = null; view = "glossary";
   $("#homeBtn").classList.remove("hidden");
   app.innerHTML = `<section class="card"><h2>Glossary</h2>
     <input class="search" id="gq" type="search" placeholder="Search ${G.length} terms…" autocomplete="off">
@@ -463,9 +469,116 @@ $("#homeBtn").onclick = () => {
   else home();
 };
 
+/* ---------- cross-device sync (Firebase) ---------- */
+const CFG = window.FIREBASE_CONFIG || null;
+const FB_VER = "12.11.0";
+let fb = null, fbLoading = null, user = null, syncTimer = null, lastPull = 0;
+let sync = {state: CFG ? "loading" : "off", at: null, msg: ""};
+
+function mergeStores(a, b) {
+  const resetAt = Math.max(a.resetAt || 0, b.resetAt || 0);
+  const q = {};
+  for (const src of [a.q || {}, b.q || {}]) for (const [id, v] of Object.entries(src)) {
+    const t = v.t || 1;
+    if (t <= resetAt) continue;
+    if (!q[id] || (q[id].t || 1) < t) q[id] = v;
+  }
+  const keys = new Set();
+  const sessions = [...(a.sessions || []), ...(b.sessions || [])]
+    .filter(x => x.d > resetAt)
+    .filter(x => { const k = x.d + "|" + x.mode + "|" + x.n; if (keys.has(k)) return false; keys.add(k); return true; })
+    .sort((x, y) => x.d - y.d).slice(-50);
+  return {q, sessions, resetAt};
+}
+function setSync(state, msg) { sync.state = state; sync.msg = msg || ""; if (state === "ok") sync.at = new Date(); renderSync(); }
+function renderSync() {
+  const el = document.getElementById("syncPanel"); if (!el) return;
+  if (!CFG) { el.innerHTML = `<p class="small muted">Progress is saved in this browser. Cross-device sync isn't set up yet (see SETUP-FIREBASE.md).</p>`; return; }
+  const who = user ? esc(user.email || "your account") : "";
+  const time = sync.at ? sync.at.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : "";
+  const line = {
+    loading: "Connecting…",
+    offline: user ? `Signed in as ${who}. Offline: progress saves here and syncs when you reconnect.` : "Offline. Sign-in is available when you're online.",
+    signedout: "Sign in to sync your progress across devices.",
+    syncing: `Signed in as ${who}. Syncing…`,
+    ok: `Signed in as ${who}. Synced ${time}.`,
+    error: `Sync problem: ${esc(sync.msg)}. Your progress is still saved on this device.`
+  }[sync.state] || "";
+  const btns = user
+    ? `<button class="tag" id="syncNowBtn">Sync now</button> <button class="tag" id="signOutBtn">Sign out</button>`
+    : (sync.state === "signedout" || sync.state === "error") ? `<button class="btn primary" id="signInBtn" style="min-height:42px;padding:8px 14px">Sign in with Google</button>` : "";
+  el.innerHTML = `<p class="small ${sync.state === "error" ? "" : "muted"}" style="margin:12px 0 8px${sync.state === "error" ? ";color:var(--red)" : ""}">${line}</p>${btns}`;
+  const si = document.getElementById("signInBtn"); if (si) si.onclick = signIn;
+  const so = document.getElementById("signOutBtn"); if (so) so.onclick = () => confirmBox("Sign out?", "Your progress stays on this device and in your account. This device stops syncing until you sign in again.", "Sign out", () => fb.A.signOut(fb.auth));
+  const sn = document.getElementById("syncNowBtn"); if (sn) sn.onclick = () => syncNow();
+}
+function loadFirebase() {
+  if (!CFG) return Promise.resolve(null);
+  if (fb) return Promise.resolve(fb);
+  if (fbLoading) return fbLoading;
+  const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+  fbLoading = Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")])
+    .then(([appM, authM, fsM]) => {
+      const app = appM.initializeApp(CFG);
+      fb = {auth: authM.getAuth(app), db: fsM.getFirestore(app), A: authM, F: fsM};
+      authM.onAuthStateChanged(fb.auth, u => {
+        user = u;
+        if (u) syncNow(); else setSync(navigator.onLine ? "signedout" : "offline");
+      });
+      if (authM.getRedirectResult) authM.getRedirectResult(fb.auth).catch(() => {});
+      return fb;
+    })
+    .catch(err => { fbLoading = null; setSync(navigator.onLine ? "error" : "offline", navigator.onLine ? "couldn't load the sign-in service" : ""); throw err; });
+  return fbLoading;
+}
+async function signIn() {
+  try {
+    await loadFirebase();
+    const provider = new fb.A.GoogleAuthProvider();
+    try { await fb.A.signInWithPopup(fb.auth, provider); }
+    catch (e) {
+      if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) await fb.A.signInWithRedirect(fb.auth, provider);
+      else if (e && (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request")) setSync("signedout");
+      else throw e;
+    }
+  } catch (e) {
+    const hint = e && e.code === "auth/unauthorized-domain" ? "this site's domain isn't on Firebase's authorized list" : (e && (e.code || e.message)) || "sign-in failed";
+    setSync("error", hint);
+  }
+}
+async function syncNow() {
+  if (!fb || !user) return;
+  if (!navigator.onLine) { setSync("offline"); return; }
+  setSync("syncing");
+  try {
+    const ref = fb.F.doc(fb.db, "users", user.uid);
+    const local = {q: store.q, sessions: store.sessions, resetAt: store.resetAt || 0};
+    const merged = await fb.F.runTransaction(fb.db, async tx => {
+      const snap = await tx.get(ref);
+      const m = mergeStores(local, snap.exists() ? snap.data() : {});
+      tx.set(ref, {q: m.q, sessions: m.sessions, resetAt: m.resetAt, updatedAt: Date.now(), schema: 1});
+      return m;
+    });
+    const changed = JSON.stringify(merged.q) !== JSON.stringify(store.q) || merged.sessions.length !== store.sessions.length;
+    store.q = merged.q; store.sessions = merged.sessions; store.resetAt = merged.resetAt;
+    saveLocal(); lastPull = Date.now(); setSync("ok");
+    if (changed && view === "home") home();
+  } catch (e) {
+    setSync("error", e && e.code === "permission-denied" ? "the database rules are blocking access" : (e && (e.code || e.message)) || "unknown error");
+  }
+}
+function scheduleSync() {
+  if (!user) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1500);
+}
+window.addEventListener("online", () => { if (!CFG) return; if (!fb) loadFirebase().catch(() => {}); else if (user) syncNow(); else setSync("signedout"); });
+window.addEventListener("offline", () => { if (CFG) setSync("offline"); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && user && Date.now() - lastPull > 30000) syncNow(); });
+
 /* ---------- boot ---------- */
 Promise.all(["questions.json", "glossary.json", "meta.json"].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); })))
-  .then(([q, g, m]) => { Q = q; G = g; META = m; home(); })
+  .then(([q, g, m]) => { Q = q; G = g; META = m; home(); if (CFG) { if (navigator.onLine) loadFirebase().catch(() => {}); else setSync("offline"); } })
   .catch(err => { app.innerHTML = `<div class="card"><b>Couldn't load the question bank.</b><p class="small muted">${esc(err.message)}. If you opened this file directly, serve the folder over http (GitHub Pages does this automatically).</p></div>`; });
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
